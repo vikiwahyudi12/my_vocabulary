@@ -9,8 +9,11 @@ import '../../widgets/app_logo.dart';
 import '../../widgets/vocabulary_card.dart';
 import '../vocabulary_detail/vocabulary_detail_screen.dart';
 import '../game/game_hub_screen.dart';
+import '../game/models/game_models.dart';
 import '../game/word_match_screen.dart';
 import '../game/flash_quiz_screen.dart';
+import '../game/sentence_builder_screen.dart';
+import '../game/sentence_match_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
   final VoidCallback onViewAllTap;
@@ -994,6 +997,110 @@ class HomeScreen extends ConsumerWidget {
                   label: const Text(
                     'Kuis Kilat',
                     style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              // Button 3: Sambung Kalimat Grammar
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () {
+                    final sentenceReady = candidatePool
+                        .where(GrammarSentenceHelper.hasPlayableSentence)
+                        .toList();
+                    if (sentenceReady.length < 4) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                              'Dibutuhkan minimal 4 kosakata dengan contoh kalimat.'),
+                        ),
+                      );
+                      return;
+                    }
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SentenceMatchScreen(
+                          initialPool: sentenceReady,
+                          title:
+                              'Sambung Kalimat: ${unmastered.isNotEmpty ? "Belum Ingat" : "Semua"}',
+                        ),
+                      ),
+                    );
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: isDark
+                        ? const Color(0xFF152538)
+                        : const Color(0xFFEFF6FF),
+                    foregroundColor: const Color(0xFF0284C7),
+                    elevation: 0,
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color: const Color(0xFF0284C7).withValues(alpha: 0.3),
+                      ),
+                    ),
+                  ),
+                  icon: const Icon(Icons.link_rounded, size: 16),
+                  label: const Text(
+                    'Sambung Kalimat',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Button 4: Susun 1-2 Kalimat Grammar
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () {
+                    final sentenceReady = candidatePool
+                        .where(GrammarSentenceHelper.hasPlayableSentence)
+                        .toList();
+                    if (sentenceReady.isEmpty) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text(
+                              'Belum ada kosakata dengan contoh kalimat.'),
+                        ),
+                      );
+                      return;
+                    }
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => SentenceBuilderScreen(
+                          pool: sentenceReady,
+                          title:
+                              'Susun Kalimat: ${unmastered.isNotEmpty ? "Belum Ingat" : "Semua"}',
+                        ),
+                      ),
+                    );
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: isDark
+                        ? const Color(0xFF261938)
+                        : const Color(0xFFF5F3FF),
+                    foregroundColor: const Color(0xFF7C3AED),
+                    elevation: 0,
+                    padding:
+                        const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color: const Color(0xFF7C3AED).withValues(alpha: 0.3),
+                      ),
+                    ),
+                  ),
+                  icon: const Icon(Icons.auto_fix_high_rounded, size: 16),
+                  label: const Text(
+                    'Susun Kalimat',
+                    style: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w800),
                   ),
                 ),
               ),

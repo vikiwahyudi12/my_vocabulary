@@ -6,6 +6,8 @@ import '../../models/vocabulary_model.dart';
 import '../../providers/vocabulary_provider.dart';
 import 'flash_quiz_screen.dart';
 import 'models/game_models.dart';
+import 'sentence_builder_screen.dart';
+import 'sentence_match_screen.dart';
 import 'word_match_screen.dart';
 
 class GameHubScreen extends ConsumerStatefulWidget {
@@ -102,6 +104,68 @@ class _GameHubScreenState extends ConsumerState<GameHubScreen> {
       MaterialPageRoute(
         builder: (_) => FlashQuizScreen(
           pool: pool,
+          title: title,
+        ),
+      ),
+    );
+  }
+
+  void _launchSentenceMatch(List<Vocabulary> pool) {
+    final sentenceReady =
+        pool.where(GrammarSentenceHelper.hasPlayableSentence).toList();
+    if (sentenceReady.length < 4) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Dibutuhkan minimal 4 kosakata dengan contoh kalimat lengkap untuk game ini.'),
+        ),
+      );
+      return;
+    }
+
+    String title = 'Sambung Kalimat Grammar';
+    if (_selectedFilter == GamePoolFilter.byTopic && _selectedTopic != null) {
+      title = 'Sambung Kalimat: $_selectedTopic';
+    } else if (_selectedFilter == GamePoolFilter.unmastered) {
+      title = 'Sambung Kalimat: Belum Ingat';
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SentenceMatchScreen(
+          initialPool: sentenceReady,
+          title: title,
+        ),
+      ),
+    );
+  }
+
+  void _launchSentenceBuilder(List<Vocabulary> pool) {
+    final sentenceReady =
+        pool.where(GrammarSentenceHelper.hasPlayableSentence).toList();
+    if (sentenceReady.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Belum ada kosakata dengan contoh kalimat pada filter ini.'),
+        ),
+      );
+      return;
+    }
+
+    String title = 'Susun 1–2 Kalimat Grammar';
+    if (_selectedFilter == GamePoolFilter.byTopic && _selectedTopic != null) {
+      title = 'Susun Kalimat: $_selectedTopic';
+    } else if (_selectedFilter == GamePoolFilter.unmastered) {
+      title = 'Susun Kalimat: Belum Ingat';
+    }
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SentenceBuilderScreen(
+          pool: sentenceReady,
           title: title,
         ),
       ),
@@ -311,15 +375,59 @@ class _GameHubScreenState extends ConsumerState<GameHubScreen> {
               // Game 2: Flash Quiz
               _buildGameModeCard(
                 isDark: isDark,
-                tag: 'TANTANGAN KILAT',
+                tag: 'TANTANGAN KILAT • ULANG JIKA SALAH',
                 tagColor: const Color(0xFFE5A100),
                 icon: Icons.quiz_rounded,
                 iconGradient: const [Color(0xFFFF9F1C), Color(0xFFFF5252)],
                 title: 'Kuis Kilat 4 Pilihan',
                 subtitle:
-                    'Uji ketepatan dan kecepatan hafalanmu dengan memilih arti yang tepat dari 4 opsi jawaban. Cocok untuk menguji pemahaman sebelum ujian!',
+                    'Uji ketepatan dan kecepatan hafalanmu dengan memilih arti yang tepat dari 4 opsi jawaban. Soal yang salah otomatis muncul lagi sampai terjawab benar!',
                 buttonText: 'Mulai Kuis Kilat ➔',
                 onPlay: () => _launchFlashQuiz(pool),
+              ),
+
+              const SizedBox(height: 22),
+
+              // Section: Sentence & Grammar Games
+              Text(
+                'LATIHAN KALIMAT & GRAMMAR (1–2 SENTENCE)',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 0.8,
+                  color: isDark ? AppColors.darkTextMuted : AppColors.lushTextMuted,
+                ),
+              ),
+              const SizedBox(height: 10),
+
+              // Game 3: Sentence Grammar Match
+              _buildGameModeCard(
+                isDark: isDark,
+                tag: 'BARU • GRAMMAR & KONTEKS',
+                tagColor: const Color(0xFF0284C7),
+                icon: Icons.link_rounded,
+                iconGradient: const [Color(0xFF0284C7), Color(0xFF2563EB)],
+                title: 'Sambung Kalimat Grammar',
+                subtitle:
+                    'Cocokkan bagian awal kalimat (subjek/klausa) dengan lanjutan grammar yang benar. Kalimat yang salah cocok akan diulang lebih sering sampai dikuasai!',
+                buttonText: 'Mulai Sambung Kalimat ➔',
+                onPlay: () => _launchSentenceMatch(pool),
+              ),
+
+              const SizedBox(height: 14),
+
+              // Game 4: Sentence Builder (1-2 Sentences)
+              _buildGameModeCard(
+                isDark: isDark,
+                tag: 'BARU • 1–2 KALIMAT LENGKAP',
+                tagColor: const Color(0xFF7C3AED),
+                icon: Icons.auto_fix_high_rounded,
+                iconGradient: const [Color(0xFF7C3AED), Color(0xFF9333EA)],
+                title: 'Susun 1–2 Kalimat Grammar',
+                subtitle:
+                    'Susun potongan kata & frasa acak menjadi 1 atau 2 kalimat berbahasa Inggris dengan tata bahasa (grammar) yang benar. Jika salah, kalimat muncul lagi sampai tepat!',
+                buttonText: 'Mulai Susun Kalimat ➔',
+                onPlay: () => _launchSentenceBuilder(pool),
               ),
 
               const SizedBox(height: 24),

@@ -28,6 +28,9 @@ class _FlashQuizScreenState extends ConsumerState<FlashQuizScreen> {
   static const int questionsCount = 10;
 
   late List<QuizQuestion> _questions;
+  final Set<String> _masteredWordKeys = {};
+  int _totalUniqueWords = 0;
+  int _totalRetriesTriggered = 0;
   int _currentIndex = 0;
   int _score = 0;
   int _streak = 0;
@@ -102,11 +105,44 @@ class _FlashQuizScreenState extends ConsumerState<FlashQuizScreen> {
       );
     }).toList();
 
+    _masteredWordKeys.clear();
+    _totalUniqueWords = _questions.length;
+    _totalRetriesTriggered = 0;
     _currentIndex = 0;
     _score = 0;
     _streak = 0;
     _maxStreak = 0;
     _quizFinished = false;
+  }
+
+  QuizQuestion _buildRetryQuestion(QuizQuestion original) {
+    final rand = Random();
+    final vocab = original.vocabulary;
+    final distractors = widget.pool
+        .where((v) => v.word != vocab.word && v.meaning != vocab.meaning)
+        .toList()
+      ..shuffle(rand);
+
+    final otherMeanings = distractors
+        .map((v) => v.meaning)
+        .where((m) => m.trim().isNotEmpty)
+        .toSet()
+        .take(3)
+        .toList();
+
+    while (otherMeanings.length < 3) {
+      otherMeanings.add('Arti alternatif #${otherMeanings.length + 1}');
+    }
+
+    final options = [vocab.meaning, ...otherMeanings]..shuffle(rand);
+    return QuizQuestion(
+      vocabulary: vocab,
+      correctMeaning: vocab.meaning,
+      options: options,
+      correctIndex: options.indexOf(vocab.meaning),
+      isRetry: true,
+      retryCount: original.retryCount + 1,
+    );
   }
 
   void _onSelectOption(int index) {
@@ -119,9 +155,14 @@ class _FlashQuizScreenState extends ConsumerState<FlashQuizScreen> {
         _streak++;
         if (_streak > _maxStreak) _maxStreak = _streak;
         _score += 100 + (_streak * 25);
+        _masteredWordKeys.add(q.vocabulary.word.toLowerCase());
         unawaited(TtsService.instance.speak(q.vocabulary.word, rate: 0.82));
       } else {
         _streak = 0;
+        _totalRetriesTriggered++;
+        final retryQ = _buildRetryQuestion(q);
+        final insertIdx = min(_currentIndex + 3, _questions.length);
+        _questions.insert(insertIdx, retryQ);
       }
     });
   }
@@ -327,14 +368,15 @@ class _FlashQuizScreenState extends ConsumerState<FlashQuizScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.center,
                         children: [
-                          // Level & Part of Speech Badge
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
+                          // Level, Part of Speech, & Retry Badge
+                          Wrap(
+                            alignment: WrapAlignment.center,
+                            spacing: 8,
+                            runSpacing: 6,
                             children: [
                               LevelBadge(level: vocab.level),
                               if (vocab.partOfSpeech != null &&
-                                  vocab.partOfSpeech!.isNotEmpty) ...[
-                                const SizedBox(width: 8),
+                                  vocab.partOfSpeech!.isNotEmpty)
                                 Container(
                                   padding: const EdgeInsets.symmetric(
                                       horizontal: 8, vertical: 3),
@@ -355,7 +397,23 @@ class _FlashQuizScreenState extends ConsumerState<FlashQuizScreen> {
                                     ),
                                   ),
                                 ),
-                              ],
+                              if (currentQ.isRetry)
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                      horizontal: 8, vertical: 3),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFFFF9F1C).withValues(alpha: 0.18),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: Text(
+                                    '🔁 Soal Ulangan #${currentQ.retryCount}',
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w800,
+                                      color: Color(0xFFD97706),
+                                    ),
+                                  ),
+                                ),
                             ],
                           ),
                           const SizedBox(height: 14),
@@ -438,6 +496,39 @@ class _FlashQuizScreenState extends ConsumerState<FlashQuizScreen> {
                         ),
                       );
                     }),
+
+                    // Wrong-answer re-queue notice
+                    if (currentQ.isAnswered && !currentQ.isCorrect) ...[
+                      Container(
+                        margin: const EdgeInsets.only(bottom: 10),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 14, vertical: 10),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF9F1C).withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: const Color(0xFFFF9F1C).withValues(alpha: 0.45),
+                          ),
+                        ),
+                        child: const Row(
+                          children: [
+                            Icon(Icons.replay_rounded,
+                                size: 18, color: Color(0xFFD97706)),
+                            SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Kurang tepat — soal ini akan muncul lagi nanti sampai dijawab benar!',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFFD97706),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
 
                     // Reveal Example sentence after answering
                     if (currentQ.isAnswered &&
@@ -719,13 +810,24 @@ class _FlashQuizScreenState extends ConsumerState<FlashQuizScreen> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Kamu berhasil menjawab $correctCount dari ${_questions.length} kata dengan benar!',
+                      'Semua ${_masteredWordKeys.length} dari $_totalUniqueWords kata berhasil dijawab benar!',
                       style: TextStyle(
                         fontSize: 13,
                         color: Colors.white.withValues(alpha: 0.9),
                       ),
                       textAlign: TextAlign.center,
                     ),
+                    if (_totalRetriesTriggered > 0) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        '🔁 $_totalRetriesTriggered kali pengulangan soal salah berhasil ditaklukkan!',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFFFFD166),
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 20),
 
                     // Stats in banner

@@ -27,6 +27,8 @@ class _WordMatchScreenState extends ConsumerState<WordMatchScreen> {
   static const int pairsPerRound = 5;
 
   late List<Vocabulary> _remainingPool;
+  final List<Vocabulary> _retryQueue = [];
+  final Set<int> _missedIdsInRound = {};
   List<Vocabulary> _currentRoundVocabs = [];
 
   List<MatchCardItem> _leftCards = []; // English cards
@@ -76,16 +78,46 @@ class _WordMatchScreenState extends ConsumerState<WordMatchScreen> {
     return '${minutes.toString().padLeft(2, '0')}:${seconds.toString().padLeft(2, '0')}';
   }
 
+  int _vocabKey(Vocabulary v) => v.id ?? v.word.hashCode;
+
   void _startNewRound() {
-    if (_remainingPool.isEmpty) {
-      // If pool exhausted, reshuffle from initial pool
-      _remainingPool = List<Vocabulary>.from(widget.initialPool)..shuffle(Random());
+    final chosen = <Vocabulary>[];
+    final chosenKeys = <int>{};
+    final retryKeys = <int>{};
+
+    // 1. Prioritize words that were missed in previous rounds
+    while (_retryQueue.isNotEmpty && chosen.length < pairsPerRound) {
+      final v = _retryQueue.removeAt(0);
+      final k = _vocabKey(v);
+      if (chosenKeys.add(k)) {
+        chosen.add(v);
+        retryKeys.add(k);
+      }
     }
 
-    final takeCount = min(pairsPerRound, _remainingPool.length);
-    _currentRoundVocabs = _remainingPool.take(takeCount).toList();
-    _remainingPool.removeRange(0, takeCount);
+    // 2. Fill remaining slots from _remainingPool
+    if (_remainingPool.length < pairsPerRound - chosen.length) {
+      final fresh = List<Vocabulary>.from(widget.initialPool)..shuffle(Random());
+      for (final f in fresh) {
+        if (!_remainingPool.any((r) => _vocabKey(r) == _vocabKey(f))) {
+          _remainingPool.add(f);
+        }
+      }
+    }
 
+    int idx = 0;
+    while (chosen.length < pairsPerRound && idx < _remainingPool.length) {
+      final candidate = _remainingPool[idx];
+      if (chosenKeys.add(_vocabKey(candidate))) {
+        chosen.add(candidate);
+        _remainingPool.removeAt(idx);
+      } else {
+        idx++;
+      }
+    }
+
+    _currentRoundVocabs = chosen;
+    _missedIdsInRound.clear();
     _matchedPairsCount = 0;
     _wrongAttempts = 0;
     _selectedLeft = null;
@@ -94,24 +126,28 @@ class _WordMatchScreenState extends ConsumerState<WordMatchScreen> {
 
     // Create English cards (Left)
     final englishList = _currentRoundVocabs.map((v) {
+      final k = _vocabKey(v);
       return MatchCardItem(
         id: 'en_${v.id ?? v.word}',
-        vocabId: v.id ?? v.word.hashCode,
+        vocabId: k,
         text: v.word,
-        isEnglish: true,
+        isLeft: true,
         vocabulary: v,
+        isRetry: retryKeys.contains(k),
       );
     }).toList()
       ..shuffle(Random());
 
     // Create Indonesian cards (Right)
     final indoList = _currentRoundVocabs.map((v) {
+      final k = _vocabKey(v);
       return MatchCardItem(
         id: 'id_${v.id ?? v.word}',
-        vocabId: v.id ?? v.word.hashCode,
+        vocabId: k,
         text: v.meaning,
-        isEnglish: false,
+        isLeft: false,
         vocabulary: v,
+        isRetry: retryKeys.contains(k),
       );
     }).toList()
       ..shuffle(Random());
@@ -187,7 +223,15 @@ class _WordMatchScreenState extends ConsumerState<WordMatchScreen> {
         }
       }
     } else {
-      // Wrong match
+      // Wrong match -> enqueue both involved words to reappear more frequently
+      for (final v in [left.vocabulary, right.vocabulary]) {
+        final k = _vocabKey(v);
+        _missedIdsInRound.add(k);
+        if (!_retryQueue.any((q) => _vocabKey(q) == k)) {
+          _retryQueue.add(v);
+        }
+      }
+
       setState(() {
         left.state = MatchCardState.error;
         right.state = MatchCardState.error;
@@ -265,14 +309,34 @@ class _WordMatchScreenState extends ConsumerState<WordMatchScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
-                      'Semua pasangan kata berhasil dicocokkan dengan hebat!',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: isDark ? AppColors.darkTextSecondary : AppColors.lushTextSecondary,
+                    if (_missedIdsInRound.isNotEmpty)
+                      Container(
+                        margin: const EdgeInsets.only(top: 4),
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF9F1C).withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '🔁 ${_missedIdsInRound.length} kata yang sempat salah akan muncul lebih sering di ronde berikutnya!',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFFD97706),
+                          ),
+                          textAlign: TextAlign.center,
+                        ),
+                      )
+                    else
+                      Text(
+                        'Semua pasangan kata berhasil dicocokkan dengan hebat!',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: isDark ? AppColors.darkTextSecondary : AppColors.lushTextSecondary,
+                        ),
+                        textAlign: TextAlign.center,
                       ),
-                      textAlign: TextAlign.center,
-                    ),
 
                     const SizedBox(height: 18),
 
@@ -566,6 +630,26 @@ class _WordMatchScreenState extends ConsumerState<WordMatchScreen> {
                       ),
                     ),
 
+                    if (_retryQueue.isNotEmpty) ...[
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 9, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFF9F1C).withValues(alpha: 0.16),
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          '🔁 ${_retryQueue.length} ulang',
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFFD97706),
+                          ),
+                        ),
+                      ),
+                    ],
+
                     const Spacer(),
 
                     // Combo Multiplier
@@ -818,6 +902,7 @@ class _WordMatchScreenState extends ConsumerState<WordMatchScreen> {
     return AnimatedContainer(
       duration: const Duration(milliseconds: 220),
       curve: Curves.easeOutCubic,
+      width: double.infinity,
       constraints: const BoxConstraints(minHeight: 64),
       decoration: BoxDecoration(
         color: backgroundColor,
@@ -844,48 +929,71 @@ class _WordMatchScreenState extends ConsumerState<WordMatchScreen> {
           borderRadius: BorderRadius.circular(16),
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Expanded(
-                  child: Text(
-                    item.text,
-                    style: TextStyle(
-                      fontSize: item.isEnglish ? 14 : 12.5,
-                      fontWeight: item.isEnglish ? FontWeight.w700 : FontWeight.w500,
-                      color: isMatched
-                          ? textColor.withValues(alpha: 0.6)
-                          : textColor,
-                      decoration: isMatched ? TextDecoration.lineThrough : null,
+                if (item.isRetry && !isMatched && item.isEnglish)
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 4),
+                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFF9F1C).withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(6),
                     ),
-                    maxLines: 3,
-                    overflow: TextOverflow.ellipsis,
+                    child: const Text(
+                      '🔁 Ulangi',
+                      style: TextStyle(
+                        fontSize: 9.5,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFFD97706),
+                      ),
+                    ),
                   ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        item.text,
+                        style: TextStyle(
+                          fontSize: item.isEnglish ? 14 : 12.5,
+                          fontWeight: item.isEnglish ? FontWeight.w700 : FontWeight.w500,
+                          color: isMatched
+                              ? textColor.withValues(alpha: 0.6)
+                              : textColor,
+                          decoration: isMatched ? TextDecoration.lineThrough : null,
+                        ),
+                        maxLines: 3,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if (isMatched) ...[
+                      const SizedBox(width: 6),
+                      Icon(
+                        Icons.check_circle_rounded,
+                        color: borderColor,
+                        size: 18,
+                      ),
+                    ] else if (item.isEnglish) ...[
+                      // Audio Pronunciation button on English card
+                      IconButton(
+                        icon: Icon(
+                          Icons.volume_up_rounded,
+                          size: 18,
+                          color: item.state == MatchCardState.selected
+                              ? (isDark ? AppColors.darkPrimary : AppColors.lushPrimary)
+                              : (isDark ? AppColors.darkTextMuted : AppColors.lushTextMuted),
+                        ),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        tooltip: 'Dengarkan',
+                        onPressed: () {
+                          TtsService.instance.speak(item.text, rate: 0.82);
+                        },
+                      ),
+                    ],
+                  ],
                 ),
-                if (isMatched) ...[
-                  const SizedBox(width: 6),
-                  Icon(
-                    Icons.check_circle_rounded,
-                    color: borderColor,
-                    size: 18,
-                  ),
-                ] else if (item.isEnglish) ...[
-                  // Audio Pronunciation button on English card
-                  IconButton(
-                    icon: Icon(
-                      Icons.volume_up_rounded,
-                      size: 18,
-                      color: item.state == MatchCardState.selected
-                          ? (isDark ? AppColors.darkPrimary : AppColors.lushPrimary)
-                          : (isDark ? AppColors.darkTextMuted : AppColors.lushTextMuted),
-                    ),
-                    padding: EdgeInsets.zero,
-                    constraints: const BoxConstraints(),
-                    tooltip: 'Dengarkan',
-                    onPressed: () {
-                      TtsService.instance.speak(item.text, rate: 0.82);
-                    },
-                  ),
-                ],
               ],
             ),
           ),

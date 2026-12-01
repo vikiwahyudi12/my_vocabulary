@@ -6,6 +6,8 @@ import 'package:my_vocabulary/models/vocabulary_model.dart';
 import 'package:my_vocabulary/screens/game/flash_quiz_screen.dart';
 import 'package:my_vocabulary/screens/game/game_hub_screen.dart';
 import 'package:my_vocabulary/screens/game/models/game_models.dart';
+import 'package:my_vocabulary/screens/game/sentence_builder_screen.dart';
+import 'package:my_vocabulary/screens/game/sentence_match_screen.dart';
 import 'package:my_vocabulary/screens/game/word_match_screen.dart';
 import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -37,6 +39,8 @@ void main() {
       word: 'Ephemeral',
       meaning: 'Berlangsung singkat / fana',
       level: 'Advance',
+      example: 'Fame in the internet age can be ephemeral.',
+      exampleTranslation: 'Ketenaran di era internet bisa berlangsung singkat.',
       topics: ['Culture', 'Society'],
       isMastered: false,
       isFavorite: true,
@@ -48,6 +52,8 @@ void main() {
       word: 'Plausible',
       meaning: 'Masuk akal / beralasan',
       level: 'Advance',
+      example: 'The researchers offered a plausible explanation for the trend.',
+      exampleTranslation: 'Para peneliti memberikan penjelasan yang masuk akal untuk tren tersebut.',
       topics: ['Education'],
       isMastered: false,
       isFavorite: false,
@@ -59,6 +65,8 @@ void main() {
       word: 'Chair',
       meaning: 'Kursi',
       level: 'Basic',
+      example: 'Please pull up a wooden chair to the study table.',
+      exampleTranslation: 'Silakan tarik kursi kayu ke meja belajar.',
       topics: ['Daily Objects'],
       isMastered: true,
       isFavorite: false,
@@ -70,6 +78,8 @@ void main() {
       word: 'Crispy',
       meaning: 'Renyah di luar',
       level: 'Basic',
+      example: 'The fried chicken skin was golden and crispy.',
+      exampleTranslation: 'Kulit ayam goreng itu berwarna keemasan dan renyah.',
       topics: ['Food & Taste'],
       isMastered: false,
       isFavorite: false,
@@ -81,6 +91,8 @@ void main() {
       word: 'Bat',
       meaning: 'Kelelawar',
       level: 'Basic',
+      example: 'A fruit bat sleeps upside down inside dark caves.',
+      exampleTranslation: 'Seekor kelelawar buah tidur terbalik di dalam gua gelap.',
       topics: ['Animals & Wildlife'],
       isMastered: false,
       isFavorite: true,
@@ -95,7 +107,7 @@ void main() {
         id: 'en_1',
         vocabId: 1,
         text: 'Ephemeral',
-        isEnglish: true,
+        isLeft: true,
         vocabulary: sampleVocabs[0],
       );
 
@@ -202,6 +214,65 @@ void main() {
 
       // Next button should appear after answering
       expect(find.text('Pertanyaan Berikutnya'), findsOneWidget);
+    });
+
+    test('GrammarSentenceHelper splits chunks and builds 1 & 2 sentence challenges', () {
+      const s = 'The city library is closed on Mondays for staff maintenance.';
+      final chunks = GrammarSentenceHelper.splitIntoGrammarChunks(s, maxChunks: 5);
+      expect(chunks.length, 5);
+      expect(chunks.join(' '), s);
+
+      final split = GrammarSentenceHelper.splitSentenceForMatch(s);
+      expect(split, isNotNull);
+      expect('${split!.$1} ${split.$2}', s);
+
+      final twoSentenceChallenges = GrammarSentenceHelper.buildSentenceChallenges(
+        sampleVocabs,
+        mode: SentenceLengthMode.twoSentences,
+        maxChallenges: 4,
+      );
+      expect(twoSentenceChallenges, isNotEmpty);
+      expect(twoSentenceChallenges.first.sentenceCount, 2);
+      expect(
+        twoSentenceChallenges.first.orderedChunks.join(' '),
+        twoSentenceChallenges.first.targetEnglish,
+      );
+    });
+
+    testWidgets('SentenceMatchScreen renders sentence half columns', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: SentenceMatchScreen(
+              initialPool: sampleVocabs,
+              title: 'Tes Sambung Kalimat',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tes Sambung Kalimat'), findsOneWidget);
+      expect(find.text('AWAL KALIMAT'), findsOneWidget);
+      expect(find.text('LANJUTAN GRAMMAR'), findsOneWidget);
+    });
+
+    testWidgets('SentenceBuilderScreen renders 1-2 sentence grammar builder', (tester) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: SentenceBuilderScreen(
+              pool: sampleVocabs,
+              title: 'Tes Susun Kalimat',
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Tes Susun Kalimat'), findsOneWidget);
+      expect(find.text('SUSUNAN KALIMAT ANDA'), findsOneWidget);
+      expect(find.text('PILIH POTONGAN KATA / FRASA'), findsOneWidget);
     });
   });
 }

@@ -28,6 +28,13 @@ void main() {
   });
 
   testWidgets('App renders Home dashboard with navigation and FAB', (WidgetTester tester) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(() {
+      tester.view.resetPhysicalSize();
+      tester.view.resetDevicePixelRatio();
+    });
+
     await tester.runAsync(() async {
       await tester.pumpWidget(
         const ProviderScope(
@@ -42,9 +49,10 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    // Verify Title & Target Review
+    // Verify Title, Target Review, & Game Arena Banner
     expect(find.text('Kosakata Saya'), findsOneWidget);
     expect(find.text('Target Review Hari Ini'), findsOneWidget);
+    expect(find.text('Arena Game & Kuis Hafalan'), findsOneWidget);
 
     // Verify Navigation Tabs
     expect(find.text('Beranda'), findsOneWidget);

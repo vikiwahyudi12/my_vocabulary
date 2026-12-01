@@ -8,13 +8,18 @@ import '../../providers/vocabulary_provider.dart';
 import '../../widgets/app_logo.dart';
 import '../../widgets/vocabulary_card.dart';
 import '../vocabulary_detail/vocabulary_detail_screen.dart';
+import '../game/game_hub_screen.dart';
+import '../game/word_match_screen.dart';
+import '../game/flash_quiz_screen.dart';
 
 class HomeScreen extends ConsumerWidget {
   final VoidCallback onViewAllTap;
+  final VoidCallback? onOpenGame;
 
   const HomeScreen({
     super.key,
     required this.onViewAllTap,
+    this.onOpenGame,
   });
 
   void _navigateToDetail(BuildContext context, Vocabulary vocab) {
@@ -161,6 +166,54 @@ class HomeScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
+
+                  // Game Arena Button
+                  InkWell(
+                    onTap: () {
+                      if (onOpenGame != null) {
+                        onOpenGame!();
+                      } else {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => const GameHubScreen(),
+                          ),
+                        );
+                      }
+                    },
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      width: 38,
+                      height: 38,
+                      decoration: BoxDecoration(
+                        color: isDark ? AppColors.darkCard : Colors.white,
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: isDark
+                              ? AppColors.darkBorder
+                              : AppColors.lushBorder,
+                          width: 1,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: isDark
+                                ? Colors.black.withValues(alpha: 0.2)
+                                : const Color(0x06103A24),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        Icons.sports_esports_rounded,
+                        size: 20,
+                        color: isDark
+                            ? AppColors.darkPrimary
+                            : AppColors.lushPrimary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
 
                   // Theme Toggle Button (Light / Dark mode)
                   InkWell(
@@ -399,7 +452,12 @@ class HomeScreen extends ConsumerWidget {
                 ),
               ),
 
-              const SizedBox(height: 22),
+              const SizedBox(height: 14),
+
+              // Game Arena Banner
+              _buildGameBanner(context, ref, isDark),
+
+              const SizedBox(height: 20),
 
               // 3. IKHTISAR KOSAKATA Section
               Row(
@@ -731,6 +789,220 @@ class HomeScreen extends ConsumerWidget {
     ),
   );
 }
+
+  Widget _buildGameBanner(BuildContext context, WidgetRef ref, bool isDark) {
+    final vocabs = ref.watch(vocabularyNotifierProvider).value ?? [];
+    final unmastered = vocabs.where((v) => !v.isMastered).toList();
+    final candidatePool = unmastered.isNotEmpty ? unmastered : vocabs;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: isDark ? AppColors.darkCard : Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(
+          color: isDark ? AppColors.darkBorder : AppColors.lushBorder,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: isDark
+                ? Colors.black.withValues(alpha: 0.2)
+                : const Color(0x080A6847),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF0E7A53), Color(0xFF1B8A60)],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.sports_esports_rounded,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Arena Game & Kuis Hafalan',
+                      style: TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -0.2,
+                        color: isDark
+                            ? AppColors.darkTextPrimary
+                            : AppColors.lushTextPrimary,
+                      ),
+                    ),
+                    Text(
+                      'Hafal lebih cepat & seru dengan game interaktif!',
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: isDark
+                            ? AppColors.darkTextSecondary
+                            : AppColors.lushTextSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              InkWell(
+                onTap: () {
+                  if (onOpenGame != null) {
+                    onOpenGame!();
+                  } else {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const GameHubScreen(),
+                      ),
+                    );
+                  }
+                },
+                borderRadius: BorderRadius.circular(10),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Semua',
+                        style: TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isDark
+                              ? AppColors.darkPrimary
+                              : AppColors.lushPrimary,
+                        ),
+                      ),
+                      const SizedBox(width: 2),
+                      Icon(
+                        Icons.chevron_right_rounded,
+                        size: 16,
+                        color: isDark
+                            ? AppColors.darkPrimary
+                            : AppColors.lushPrimary,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              // Button 1: Cocokkan Pasangan
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () {
+                    if (candidatePool.length < 4) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Dibutuhkan minimal 4 kosakata untuk bermain game.'),
+                        ),
+                      );
+                      return;
+                    }
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => WordMatchScreen(
+                          initialPool: candidatePool,
+                          title: 'Cocokkan: ${unmastered.isNotEmpty ? "Belum Ingat" : "Semua Kata"}',
+                        ),
+                      ),
+                    );
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: isDark
+                        ? AppColors.darkPrimary.withValues(alpha: 0.15)
+                        : AppColors.lushPrimaryLight,
+                    foregroundColor:
+                        isDark ? AppColors.darkPrimary : AppColors.lushPrimary,
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color: isDark
+                            ? AppColors.darkPrimary.withValues(alpha: 0.3)
+                            : AppColors.lushPrimary.withValues(alpha: 0.3),
+                      ),
+                    ),
+                  ),
+                  icon: const Icon(Icons.join_inner_rounded, size: 16),
+                  label: const Text(
+                    'Cocokkan Kata',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Button 2: Kuis Kilat
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () {
+                    if (candidatePool.length < 4) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Dibutuhkan minimal 4 kosakata untuk kuis.'),
+                        ),
+                      );
+                      return;
+                    }
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => FlashQuizScreen(
+                          pool: candidatePool,
+                          title: 'Kuis: ${unmastered.isNotEmpty ? "Belum Ingat" : "Semua Kata"}',
+                        ),
+                      ),
+                    );
+                  },
+                  style: FilledButton.styleFrom(
+                    backgroundColor: isDark
+                        ? const Color(0xFF2A2415)
+                        : const Color(0xFFFFF8E6),
+                    foregroundColor: const Color(0xFFD97706),
+                    elevation: 0,
+                    padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                      side: BorderSide(
+                        color: const Color(0xFFD97706).withValues(alpha: 0.3),
+                      ),
+                    ),
+                  ),
+                  icon: const Icon(Icons.quiz_rounded, size: 16),
+                  label: const Text(
+                    'Kuis Kilat',
+                    style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class _StatCard extends StatelessWidget {

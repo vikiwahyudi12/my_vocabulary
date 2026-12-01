@@ -14,6 +14,7 @@ import 'home/home_screen.dart';
 import 'topic_explorer/topic_explorer_screen.dart';
 import 'vocabulary_form/vocabulary_form_screen.dart';
 import 'vocabulary_list/vocabulary_list_screen.dart';
+import 'game/game_hub_screen.dart';
 
 class MainNavigationScreen extends ConsumerStatefulWidget {
   const MainNavigationScreen({super.key});
@@ -54,7 +55,10 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
     final isWide = Responsive.isWide(context);
 
     final pages = [
-      HomeScreen(onViewAllTap: () => _onTabSelected(2)),
+      HomeScreen(
+        onViewAllTap: () => _onTabSelected(2),
+        onOpenGame: () => _onTabSelected(3),
+      ),
       TopicExplorerScreen(
         onSelectTopic: (topic) {
           ref.read(vocabularyFilterProvider.notifier).setTopic(topic);
@@ -62,6 +66,7 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
         },
       ),
       const VocabularyListScreen(),
+      const GameHubScreen(),
     ];
 
     if (isWide) {
@@ -399,6 +404,18 @@ class _MainNavigationScreenState extends ConsumerState<MainNavigationScreen> {
                       isSelected: _currentIndex == 2 && ref.watch(vocabularyFilterProvider).onlyFavorites,
                       isDark: isDark,
                       onTap: _selectFavoritesTab,
+                    ),
+
+                    const SizedBox(height: 4),
+
+                    // Menu: Game Hafalan Vocab
+                    _buildSidebarNavItem(
+                      icon: Icons.sports_esports_rounded,
+                      label: 'Game Hafalan Vocab',
+                      badgeCount: null,
+                      isSelected: _currentIndex == 3,
+                      isDark: isDark,
+                      onTap: () => _onTabSelected(3),
                     ),
 
                     const SizedBox(height: 18),

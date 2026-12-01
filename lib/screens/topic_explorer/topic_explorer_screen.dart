@@ -6,6 +6,7 @@ import '../../models/vocabulary_model.dart';
 import '../../providers/vocabulary_provider.dart';
 import '../../widgets/vocabulary_card.dart';
 import '../vocabulary_detail/vocabulary_detail_screen.dart';
+import '../game/game_hub_screen.dart';
 
 class TopicMeta {
   final String key;
@@ -910,6 +911,21 @@ class _TopicDetailSheetState extends ConsumerState<_TopicDetailSheet> {
                     ],
                   ),
                 ),
+                IconButton(
+                  tooltip: 'Mainkan Game Topik Ini',
+                  icon: const Icon(Icons.sports_esports_rounded),
+                  color: isDark ? AppColors.darkPrimary : AppColors.lushPrimary,
+                  onPressed: () {
+                    Navigator.pop(context);
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => GameHubScreen(initialTopic: widget.topicKey),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(width: 4),
                 if (widget.onViewInFullList != null)
                   FilledButton.icon(
                     style: FilledButton.styleFrom(

@@ -12,6 +12,7 @@ import '../../widgets/cloud_sync_modal.dart';
 import '../../widgets/vocabulary_card.dart';
 import '../vocabulary_detail/vocabulary_detail_screen.dart';
 import '../vocabulary_form/vocabulary_form_screen.dart';
+import '../game/game_hub_screen.dart';
 
 class VocabularyListScreen extends ConsumerStatefulWidget {
   const VocabularyListScreen({super.key});
@@ -485,6 +486,42 @@ class _VocabularyListScreenState extends ConsumerState<VocabularyListScreen> {
                           ),
                           child: Icon(
                             Icons.tune_rounded,
+                            size: 19,
+                            color: isDark
+                                ? AppColors.darkPrimary
+                                : AppColors.lushPrimary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+
+                      // Game Arena Button (🎮)
+                      InkWell(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const GameHubScreen(),
+                            ),
+                          );
+                        },
+                        borderRadius: BorderRadius.circular(20),
+                        child: Container(
+                          padding: const EdgeInsets.all(8),
+                          decoration: BoxDecoration(
+                            color: isDark
+                                ? const Color(0xFF1E3528)
+                                : AppColors.lushIconCircle,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isDark
+                                  ? AppColors.darkBorder
+                                  : AppColors.lushBorder,
+                              width: 1,
+                            ),
+                          ),
+                          child: Icon(
+                            Icons.sports_esports_rounded,
                             size: 19,
                             color: isDark
                                 ? AppColors.darkPrimary
